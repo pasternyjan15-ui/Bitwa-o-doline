@@ -47,6 +47,9 @@ table{width:100%;border-collapse:collapse}td{padding:3px 0;border-bottom:1px sol
 .cal .past{opacity:.55}.cal .today{background:#f0dfb4;color:#2a1a05;opacity:1}
  #bar{display:flex;gap:3px;overflow:hidden;align-items:center;flex:none}#bar[hidden]{display:none}
 .chip{width:34px;height:34px;flex:none;border-radius:7px;background:#f0dfb4;border:3px solid #2f62b8}.chip.foe{border-color:#c22d22;background:#f2c7b4}.chip.now{width:46px;height:46px;border-color:#ffe44d;box-shadow:0 0 8px #ffe44d}
+.party button{flex:1;padding:3px 2px;min-width:0;display:flex;flex-direction:column;align-items:center;line-height:1.2;font-size:12px}.party small{font-weight:400;font-size:11px}
+#bar.party{align-items:stretch}
+.trade{display:grid;grid-template-columns:40px 1fr auto auto;gap:6px;align-items:center;margin-top:5px}.trade canvas{width:40px;height:40px;background:#f0dfb4;border-radius:6px}
 .losses{display:grid;grid-template-columns:1fr 1fr;gap:5px}.loss{display:flex;gap:6px;align-items:center}.loss canvas{width:44px;height:44px;flex:none;background:#f0dfb4;border-radius:6px}
 .maps{display:grid;grid-template-columns:1fr 1fr;gap:6px}.maps .choice{text-align:center}.maps canvas{display:block;margin:0 auto 4px;width:88px;border-radius:4px}
 .town{display:block;width:100%;border-radius:10px;border:2px solid #8d6b32;margin:8px 0}
@@ -73,11 +76,11 @@ canvas.mini{width:auto;max-width:100%;height:60vh}
 <p><b>Cel:</b> zdobądź zamki wszystkich przeciwników i nie strać swojego. Dotknij 💰 lub 📅, aby zobaczyć dochody i kalendarz.</p>
 <p><b>Mapa:</b> pierwsze dotknięcie pokazuje drogę, drugie rusza bohatera. Odwiedzone miejsca mijasz bez zatrzymywania; do budynku wchodzisz, gdy wybierzesz go jako cel. Co tydzień potwory rosną w siłę.</p>
 <p><b>Werbunek:</b> cztery pierwsze jednostki bez limitu. Tartak daje co dzień 1 jednostkę 5. stopnia, kopalnia rudy 1 jednostkę 6. stopnia.</p>
-<p><b>Karczma:</b> możesz nająć do 2 dodatkowych bohaterów. Stojąc obok siebie przekazują sobie wojsko.</p>
+<p><b>Karczma:</b> możesz nająć do 2 dodatkowych bohaterów. Przełączasz ich na pasku nad mapą; dotknij drugiego bohatera, aby podejść i wymienić wojsko.</p>
 <p><b>Strzelcy</b> sięgają całego pola; im bliżej celu, tym mocniej biją.</p>
 <p><b>Zamek:</b> ratusz, mury, wieżyczki, balista, kupiec artefaktów i wieża magów.</p>
 <p><b>Przed bitwą</b> widzisz wynik szybkiej walki: możesz go przyjąć, powtórzyć albo walczyć samodzielnie.</p>
-<p><b>Bitwa:</b> pasek na górze pokazuje kolejność ruchów (inicjatywa). Dotknij niebieskie pole (ruch kończy turę). Pierwsze dotknięcie wroga pokazuje jego zasięg i wynik ataku, drugie atakuje. Bohater ma własną turę na czar. Przyspieszenie i spowolnienie przesuwają oddział na pasku. Dwie najsilniejsze jednostki mają zdolność raz na bitwę. Szczęście daje szansę na cios ×1,7.</p>
+<p><b>Bitwa:</b> pasek na górze pokazuje kolejność ruchów (inicjatywa). Dotknij niebieskie pole (ruch kończy turę). Pierwsze dotknięcie wroga pokazuje jego zasięg i wynik ataku, drugie atakuje. Bohater ma własną turę: czar albo zwykły cios, tym silniejszy, im wyższy poziom. Przyspieszenie i spowolnienie przesuwają oddział na pasku. Dwie najsilniejsze jednostki mają zdolność raz na bitwę. Szczęście daje szansę na cios ×1,7.</p>
 </template>
 </main>
 <script>
@@ -102,7 +105,7 @@ unitDef('sarch','necro',1,'Kościany łucznik','shot',{body:'#4c4a42',skin:'#eee
 unitDef('ghost','necro',2,'Zjawa','fly regen',{body:'#9fd8d0',skin:'#e4fffb',hat:'hood',ghost:1},'Lata i regeneruje się co turę.');
 unitDef('vamp','necro',3,'Wampir','fly drain',{body:'#3b1030',skin:'#e9e4ee',wings:'#1a0a14',fang:1},'Wysysa życie, bez kontrataku.');
 unitDef('lich','necro',4,'Lisz','shot splash',{body:'#24404a',skin:'#cfd8c8',hat:'crown',wp:'staff',orb:'#7dffb0'},'Pocisk rani też sąsiadów.');
-unitDef('bdragon','necro',5,'Kościany smok','fly fear',{body:'#c9c3ae',skin:'#eee8d8',wings:'#8d8876',beast:'dragon',scale:1.3},'Jego ciosy osłabiają wroga.');
+unitDef('bdragon','necro',5,'Kościany smok','fly',{body:'#c9c3ae',skin:'#eee8d8',wings:'#8d8876',beast:'dragon',scale:1.3},'Latający kościany gigant.');
 unitDef('imp','inferno',0,'Diablik','',{body:'#c0392b',skin:'#ff7b5a',horns:'#3a0a0a',scale:.85},'Liczna horda.');
 unitDef('gog','inferno',1,'Gog','shot splash',{body:'#b5561f',skin:'#ffb06a',horns:'#4a1a0a',wp:'orb',orb:'#ff8a1a'},'Ognista kula rani też sąsiadów.');
 unitDef('hound','inferno',2,'Ogar','noret fast',{body:'#6e2418',skin:'#8e3422',beast:'dog'},'Szybki, bez kontrataku.');
@@ -119,8 +122,8 @@ unitDef('gdragon','elf',5,'Zielony smok','fly breath',{body:'#2f7d3c',skin:'#58a
 const SPECIAL={
  rider:{n:'Pikowanie',i:'🦅',t:'foe',strike:2,reach:3,txt:'Szarża z zasięgiem +3: obrażenia ×2, bez kontrataku.'},
  angel:{n:'Uzdrowienie',i:'💚',t:'ally',heal:130,txt:'Leczy sojuszniczy oddział i przywraca poległych (130 HP za anioła).'},
- lich:{n:'Wskrzeszenie',i:'⚰️',t:'ally',heal:45,txt:'Przywraca poległych w oddziale (45 HP za lisza).'},
- bdragon:{n:'Ryk grozy',i:'😱',t:'all',txt:'Wszyscy wrogowie zadają −35% obrażeń przez 2 tury.'},
+ lich:{n:'Wskrzeszenie',i:'⚰️',t:'ally',heal:15,txt:'Przywraca poległych w oddziale (15 HP za lisza).'},
+ bdragon:{n:'Ryk grozy',i:'😱',t:'all',txt:'Wszyscy wrogowie zadają −35% obrażeń w swojej następnej turze.'},
  efreet:{n:'Fala ognia',i:'🔥',t:'foe',blast:28,txt:'Pali cel i wrogów obok (28 obrażeń za ifryta).'},
  devil:{n:'Cios z cienia',i:'🌑',t:'foe',strike:1.6,any:1,txt:'Atakuje dowolnego wroga na polu: ×1,6, bez kontrataku.'},
  unicorn:{n:'Oślepiający blask',i:'✨',t:'foe',para:1,txt:'Wybrany wróg traci następną turę.'},
@@ -179,7 +182,7 @@ const HEROES={
   {id:'aurelia',n:'Aurelia',t:'Kapłanka',i:'✨',d:'Silna magia i szczęście, zna Leczenie.',pow:2,know:2,luck:2,spell:'heal'}],
  necro:[
   {id:'vlad',n:'Vladislav',t:'Pan wampirów',i:'🦇',d:'Wampiry +30% siły, 3 wampiry na start.',units:['vamp'],m:.3,atk:1,extra:{vamp:3}},
-  {id:'morwena',n:'Morwena',t:'Nekromantka',i:'💀',d:'Po wygranej bitwie wskrzesza część poległych jako szkielety.',raise:.15,def:1,know:1},
+  {id:'morwena',n:'Morwena',t:'Nekromantka',i:'💀',d:'Po wygranej bitwie wskrzesza część poległych jako szkielety.',raise:.07,def:1,know:1},
   {id:'kazimir',n:'Kazimir',t:'Czarnoksiężnik',i:'🕸️',d:'Moc +3, wiedza +2, zna Osłabienie.',pow:3,know:2,spell:'weak'}],
  inferno:[
   {id:'zarok',n:'Zarok',t:'Łowca z ogarami',i:'🐕',d:'Ogary i demony +25% siły.',units:['hound','demon'],m:.25,atk:2,extra:{hound:4}},
@@ -267,6 +270,8 @@ const DIFF=[
  {n:'Normalny',eco:1,guard:1,stat:0,start:1,raider:1,from:24},
  {n:'Trudny',eco:1.35,guard:1.1,stat:2,start:1.4,raider:1,from:18},
  {n:'Koszmar',eco:1.75,guard:1.2,stat:4,start:1.9,raider:1,from:14}];
+/* how big the neutral bands on the map are, chosen apart from the enemy level */
+const GSIZE=[{n:'Małe',m:1},{n:'Średnie',m:1.7},{n:'Duże',m:2.6},{n:'Ogromne',m:3.8}];
 const TUNE={"pike":1.005,"bow":1.038,"griffin":1.049,"knight":0.978,"rider":1.056,"angel":1.043,"skel":1.002,"sarch":1.03,"ghost":0.946,"vamp":0.959,"lich":0.947,"bdragon":1.059,"imp":0.993,"gog":0.935,"hound":1.007,"demon":1.066,"efreet":0.999,"devil":0.904};for(const id in TUNE){UN[id].hp=Math.round(UN[id].hp*TUNE[id]);UN[id].dmg*=TUNE[id]}
 const TUNE2={"pike":0.992,"bow":1.004,"griffin":0.969,"knight":0.975,"rider":1.004,"angel":1.017,"skel":1.003,"sarch":1.004,"ghost":1.075,"vamp":1.048,"lich":1.004,"bdragon":0.96,"imp":1.005,"gog":0.992,"hound":0.96,"demon":0.978,"efreet":0.991,"devil":1.023};for(const id in TUNE2){UN[id].hp=Math.round(UN[id].hp*TUNE2[id]);UN[id].dmg*=TUNE2[id]}
 for(const[f,m]of Object.entries({human:1.001,necro:.965,inferno:.99,elf:1.044}))for(const id of roster(f)){UN[id].hp=Math.round(UN[id].hp*m);UN[id].dmg*=m}
@@ -318,7 +323,7 @@ function makeBattle(left,right,ctx){
  const B={u:[],ctx,rocks:ROCKSETS[ri(ROCKSETS.length)].map(r=>r.slice()),over:null,H:[],fx:[],now:0,turns:0,cur:null};
  const cols=[4,5,3,6,2,7,1,8,0,9];
  [left,right].forEach((s,i)=>{
-  const h=s.hero||null,H={hero:!!h,atk:stat(h,'atk'),def:stat(h,'def'),pow:stat(h,'pow'),ini:stat(h,'ini'),luck:stat(h,'luck'),drain:art(h,'drain'),mana:h?maxMana(h):0,spells:h?knownSpells(s.owner,h):[],dur:3+art(h,'dur'),tm:0};
+  const h=s.hero||null,H={hero:!!h,lvl:h?h.lvl:0,atk:stat(h,'atk'),def:stat(h,'def'),pow:stat(h,'pow'),ini:stat(h,'ini'),luck:stat(h,'luck'),drain:art(h,'drain'),mana:h?maxMana(h):0,spells:h?knownSpells(s.owner,h):[],dur:3+art(h,'dur'),tm:0};
   H.tm=100/(10+H.ini);B.H.push(H);
   Object.entries(s.army).filter(e=>e[1]>0).sort((a,b)=>UN[b[0]].rng-UN[a[0]].rng).slice(0,12).forEach(([t,n],k)=>B.u.push(newStack(t,n,i,cols[k%10],i===0?BH-1-(k/10|0):k/10|0,s.owner,h)));
  });
@@ -343,7 +348,14 @@ const ini=(B,u)=>UN[u.t].ini*(1+.05*B.H[u.side].ini)*(u.fx.haste?1.5:1)*(u.fx.sl
 const heroIni=H=>10+H.ini;
 /* adds an effect and moves the stack on the initiative bar */
 function addFx(B,v,k,dur){const a=ini(B,v);v.fx[k]=Math.max(v.fx[k]||0,dur);if(B.cur&&B.cur.u===v)return;v.tm=B.now+Math.max(0,v.tm-B.now)*a/ini(B,v)}
-const heroCanAct=(B,s)=>B.H[s].hero&&(B.H[s].spells.some(k=>SPELLS[k].mp<=B.H[s].mana)||G.human&&s===0&&G.p[0].gold>=UN.wall.cost);
+const heroCanAct=(B,s)=>B.H[s].hero;
+/* a plain attack of the hero: no mana, grows with the level */
+const heroDmg=H=>20+15*H.lvl;
+const strikeTargets=(B,side)=>B.u.filter(u=>u.hp>0&&u.t!=='wall'&&u.side!==side);
+const strikeDmg=(B,side,v)=>Math.max(1,Math.min(v.hp,Math.round(heroDmg(B.H[side])*(v.fx.stone?.65:1))));
+function heroStrike(B,side,v){fx(B,v,'🗡️ Cios bohatera','#ffe27a');hurt(B,v,strikeDmg(B,side,v));endTurn(B)}
+function aiStrike(B,side){let best=null,bv=0;for(const v of strikeTargets(B,side)){const val=value(v,strikeDmg(B,side,v));if(val>bv){bv=val;best=v}}
+ if(best)heroStrike(B,side,best);return !!best}
 function actors(B){const a=[];for(const u of B.u)if(u.hp>0&&u.t!=='wall')a.push({u,side:u.side,tm:u.tm,ini:ini(B,u)});
  for(const s of[0,1])if(heroCanAct(B,s))a.push({hero:true,side:s,tm:B.H[s].tm,ini:heroIni(B.H[s])});return a}
 const before=(a,b)=>a.tm-b.tm||b.ini-a.ini||a.side-b.side;
@@ -419,7 +431,7 @@ function blow(B,u,v,mult){
  const ranged=dist(u,v)>1;let m=hitMul(B,u,v,mult);
  if(rand()<B.H[u.side].luck*.07){m*=1.7;fx(B,u,'🍀 Szczęście!','#9dff7a')}
  const d=hurt(B,v,estimate(B,u,v,m*(.9+rand()*.2)));
- const dr=(has(u,'drain')?.18:0)+B.H[u.side].drain;if(dr&&v.t!=='wall')heal(B,u,d*dr);
+ const dr=((has(u,'drain')?.08:0)+B.H[u.side].drain)*(B.ctx.kind==='obj'?.35:1);if(dr&&v.t!=='wall')heal(B,u,d*dr);
  if(has(v,'fireshield')&&!ranged)hurt(B,u,d*.2);
  if(has(u,'fear')&&v.hp>0&&v.t!=='wall')addFx(B,v,'weak',1);
  if((has(u,'splash')&&ranged)||has(u,'breath'))for(const w of B.u)if(w!==v&&w.hp>0&&w.side!==u.side&&dist(w,v)===1)hurt(B,w,estimate(B,u,w,m*.4));
@@ -448,7 +460,7 @@ function useSpecial(B,u,v){
  if(s.heal)heal(B,v,s.heal*n);
  if(s.blast)for(const w of B.u)if(w.hp>0&&w.side!==u.side&&dist(w,v)<=1)hurt(B,w,s.blast*n*(w===v?1:.7)*(w.fx.stone?.65:1));
  if(s.para)addFx(B,v,'para',1);
- if(s.t==='all')for(const w of living(B,1-u.side))addFx(B,w,'weak',2);
+ if(s.t==='all')for(const w of living(B,1-u.side))addFx(B,w,'weak',1);
  endTurn(B);
 }
 /* ---------- spells (cast on the hero's turn) ---------- */
@@ -538,7 +550,7 @@ function aiStack(B,u){
 /* plays whoever's turn it is */
 function aiTurn(B){
  const c=B.cur;if(!c)return;
- if(c.hero){if(!aiSpell(B,c.side))endTurn(B)}else aiStack(B,c.u);
+ if(c.hero){if(!aiSpell(B,c.side)&&!aiStrike(B,c.side))endTurn(B)}else aiStack(B,c.u);
 }
 function runBattle(B){
  while(B.over==null){startTurn(B);if(B.over!=null)break;aiTurn(B);B.fx.length=0}
@@ -584,16 +596,16 @@ function placeObjects(){
    if(k==='art')o.art=arts[na++%arts.length];if(k==='shrine')o.spell=shrine;if(k==='pass')o.big=ch==='B'?.6:.65;G.objs.push(o)}}));
  for(let h=0;h<4;h++){const p=G.objs.filter(o=>o.k==='portal'&&o.half===h);if(p.length===2){p[0].pair=[p[1].x,p[1].y];p[1].pair=[p[0].x,p[0].y]}}
  for(let s=0;s<n;s++){const[x,y]=homeOf(s);G.objs.push({k:'town',x,y,own:s,side:s,tier:-1,done:[],week:[]})}
- for(const o of G.objs){if(o.tier>=0){const base=GUARDS[o.tier],m=DIFF[G.diff].guard*(o.big||1)*(o.tier===4?1:.85+rand()*.3);o.guard=base.map(([t,k])=>[t,Math.max(1,Math.round(k*m))])}else o.guard=null}
+ for(const o of G.objs){if(o.tier>=0){const base=GUARDS[o.tier],z=GSIZE[G.gsize].m,m=DIFF[G.diff].guard*(o.tier===4?1+(z-1)*.6:z)*(o.big||1)*(o.tier===4?1:.85+rand()*.3);o.guard=base.map(([t,k])=>[t,Math.max(1,Math.round(k*m))])}else o.guard=null}
 }
 OB.pass={n:'Strażnicy przełęczy',i:'🐉',v:250,txt:'potężny oddział neutralny blokuje drogę'};
 /* ---------- new game ---------- */
 function newSide(f){return{f,out:false,gold:2000,stock:[0,0,0,0,0,0],up:[0,0,0,0,0,0],magic:1,learned:[],quest:0,wins:0,b:{},shop:null,lastBuild:0}}
 function equip(h,id){const d=heroDef(id);h.spec=id;for(const k of['atk','def','pow','know','ini','luck'])h[k]+=d[k]||0;for(const t in d.extra||{})h.army[t]=(h.army[t]||0)+d.extra[t]}
-function newGame(f,enemies,diff,seed,human=true,heroId=null,map=0){
+function newGame(f,enemies,diff,seed,human=true,heroId=null,map=0,gsize=1){
  const foes=[].concat(enemies),n=foes.length+1;
  MW=22;MH=28;
- G={v:8,w:MW,h:MH,map,seed:(seed%2147483646)+1,diff,human,day:1,log:[],diary:{},ledger:[],queue:null,over:null,battle:null,offer:null,report:null,
+ G={v:8,w:MW,h:MH,map,gsize,seed:(seed%2147483646)+1,diff,human,day:1,log:[],diary:{},ledger:[],queue:null,over:null,battle:null,offer:null,report:null,
   p:[f,...foes].map(newSide),heroes:[],fog:null,act:0,stats:newStats()};
  genMap();placeObjects();
  const D=DIFF[diff];
@@ -758,7 +770,7 @@ function finishFight(B,fled){
  if(G.report&&mySide){let x=mh.xp-xp0;for(let l=lv0;l<mh.lvl;l++)x+=xpNeed(l);G.report.xp=x}
  /* a necromancer raises some of the fallen */
  const wh=B.over===attSide?att:dh,sp=wh&&wh.spec&&heroDef(wh.spec);
- if(sp&&sp.raise&&Object.keys(wh.army).length){const k=Math.floor(killed(B.over===attSide?defSide:attSide)*sp.raise/UN.skel.hp);if(k>0&&armyAdd(wh,'skel',k)&&wh.side===0&&G.report)G.report.raised=k}
+ if(sp&&sp.raise&&Object.keys(wh.army).length){const k=Math.floor(killed(B.over===attSide?defSide:attSide)*sp.raise/(c.kind==='obj'?GSIZE[G.gsize||0].m:1)/UN.skel.hp);if(k>0&&armyAdd(wh,'skel',k)&&wh.side===0&&G.report)G.report.raised=k}
  G.p.forEach((_,s)=>G.heroes.forEach(h=>{if(h.side===s&&h.alive&&h.main&&!Object.keys(h.army).length&&G.p[s].gold<200&&G.over==null)G.p[s].gold=200}));
 }
 function eliminate(s,by){
@@ -1095,9 +1107,9 @@ function castleView(f,b,magic){
 const el=id=>document.getElementById(id),KEY='dolina8';
 const cv=el('c');g=cv.getContext('2d');
 let view='map',sheet=null,sel=null,mode=null,busy=false,auto=false,token=0,info='',plan=null,armed='',report=[];
-let cam={x:0,y:0},bg=null,fieldBg=null,popups=[],pick={f:'elf',hero:'elandra',map:0,diff:1,n:1},anim=new WeakMap(),calDay=0;
+let cam={x:0,y:0},bg=null,fieldBg=null,popups=[],pick={f:'elf',hero:'elandra',map:0,diff:1,n:1,guard:1},anim=new WeakMap(),calDay=0;
 let look=null,sim=null,simN=0,castleTab='view';
-let aim=null,replay=null,camGoal=null,skipReplay=false;
+let aim=null,replay=null,camGoal=null,skipReplay=false,tradeWith=null;
 const SC=['#2f62b8','#c22d22','#1d1d1d','#8a3fb0'],SN=['Twój','czerwony','czarny','fioletowy'];
 const save=()=>{try{if(G)localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -1154,7 +1166,7 @@ function drawMap(now){
  g.setTransform(1,0,0,1,0,0);
 }
 const armyText=a=>Object.entries(a).map(([t,n])=>UN[t].n+' ×'+n).join(', ')||'brak';
-const about=n=>n<5?'kilka':n<10?'sporo':n<20?'gromada':n<50?'horda':'mrowie';
+const about=n=>n<5?'kilka':n<10?'sporo':n<20?'gromada':n<50?'horda':n<100?'mrowie':'legion';
 function describe(x,y){
  if(!seen(x,y))return'Nieodkryty teren.';
  const e=G.heroes.find(h=>h.alive&&h.x===x&&h.y===y&&h.side>0),o=G.objs[oidx(x,y)];
@@ -1168,12 +1180,21 @@ function describe(x,y){
 }
 function threat(p){const h=AH(),r=p/(power(h.army,0,h)||1);return r<.5?'🟢 łatwy':r<.85?'🟡 do pokonania':r<1.25?'🟠 wyrównany':'🔴 silniejszy od Ciebie'}
 function select(h){G.act=G.heroes.indexOf(h);plan=null;info='<b>🧙 '+heroName(h)+'</b> · ruch '+Math.max(0,h.mp)+'/'+maxMp(h)+'<br><small>'+(armyText(h.army))+'</small>';center(h.x,h.y);ui()}
-function nextHero(){const l=myHeroes(),i=l.indexOf(AH());if(!busy&&l.length>1)select(l[(i+1)%l.length])}
+function openTrade(o){tradeWith=o;plan=null;info='';sheet='trade';ui()}
+const mateNear=h=>myHeroes().find(o=>o!==h&&dist(o,h)<=1);
+/* tapping another of your heroes: go up to them and swap troops */
+function meet(mate){
+ const h=AH();if(dist(h,mate)<=1)return openTrade(mate);
+ if(plan&&plan.mate===mate){const p=plan.path;plan=null;return go(p,mate)}
+ const full=pathTo(paths(h,true),mate.x,mate.y);
+ if(!full){plan=null;info='Tam na razie nie da się dojść.';return ui()}
+ const cut=full.findIndex(([x,y])=>Math.abs(x-mate.x)+Math.abs(y-mate.y)<=1),path=full.slice(0,cut+1);
+ plan={x:mate.x,y:mate.y,path,mate};info='<b>🤝 '+heroName(mate)+'</b> · droga: '+path.length+' kroków<br><small>'+(h.mp?'Dotknij ponownie, aby podejść i przekazać wojsko.':'Brak ruchu – zakończ dzień.')+'</small>';ui();
+}
 function mapTap(x,y){
  if(G.battle||replay)return;
- let h=AH();
- const mate=myHeroes().find(o=>o!==h&&o.x===x&&o.y===y),t=townOf(0);
- if(mate&&!(x===t.x&&y===t.y))return select(mate);
+ const h=AH(),mate=myHeroes().find(o=>o!==h&&o.x===x&&o.y===y);
+ if(mate)return meet(mate);
  if(plan&&plan.x===x&&plan.y===y){const p=plan.path;plan=null;return go(p)}
  plan=null;info=describe(x,y);
  if(x!==h.x||y!==h.y){const p=seen(x,y)?pathTo(paths(h,true),x,y):null;
@@ -1181,8 +1202,8 @@ function mapTap(x,y){
   else info=info||'Tam na razie nie da się dojść.'}
  ui();
 }
-async function go(path){
- const h=AH(),my=++token,goal=path[path.length-1];busy=true;info='';
+async function go(path,mate){
+ const h=AH(),my=++token,goal=mate?[mate.x,mate.y]:path[path.length-1];busy=true;info='';
  if(!Object.keys(h.army).length){busy=false;say('Nie masz wojska. Zrekrutuj je w zamku.');return ui()}
  for(const[x,y]of path){
   if(my!==token||h.mp<=0||G.over)break;
@@ -1192,7 +1213,9 @@ async function go(path){
   ui();if(G.popup||G.offer||h.x!==x||h.y!==y)break;
   if(stop&&h.mp<=0)break;await wait(110);
  }
- busy=false;ui();
+ busy=false;
+ if(mate&&my===token&&!G.battle&&!G.popup&&!G.offer&&dist(h,mate)<=1)return openTrade(mate);
+ ui();
 }
 /* shows enemy steps on explored ground one by one, with the camera on whoever is moving */
 async function showMoves(trace){
@@ -1235,7 +1258,7 @@ async function loop(){
   const c=B.cur;look=c.hero?null:c.u;mode=null;aim=null;
   if(c.side===0&&!auto){busy=false;return ui()}
   ui();await wait(c.side===0?220:420);if(my!==token||B!==G.battle)return;
-  if(c.hero){const k=aiSpell(B,c.side);if(k)say((c.side?'Wróg rzuca: ':'Twój bohater rzuca: ')+SPELLS[k].n+'.');else endTurn(B)}
+  if(c.hero){const k=aiSpell(B,c.side);if(k)say((c.side?'Wróg rzuca: ':'Twój bohater rzuca: ')+SPELLS[k].n+'.');else if(aiStrike(B,c.side))say(c.side?'Bohater wroga atakuje.':'Twój bohater atakuje.');else endTurn(B)}
   else aiTurn(B);
   flush();ui();await wait(180);if(my!==token||B!==G.battle)return;
  }
@@ -1268,7 +1291,9 @@ function battleTap(x,y){
  if(busy||!c||c.side!==0){if(o){look=o;ui()}return}
  if(mode==='wall'){if(!o&&!rock(B,x,y)&&y>=4&&G.p[0].gold>=UN.wall.cost){gain(0,-UN.wall.cost,'Barykada');B.u.push(newStack('wall',1,0,x,y,-1,null));say('Barykada postawiona.')}mode=null;return ui()}
  if(c.hero){
-  if(mode&&o&&spellTargets(B,0,mode).includes(o)){const k=mode,s=SPELLS[k],run=()=>{say('Rzucasz: '+s.n+'.');cast(B,0,k,o)};
+  if(mode==='strike'&&o&&strikeTargets(B,0).includes(o)){const dm=strikeDmg(B,0,o),k=killsBy(o,dm);
+   return aimAt(o,'strike','☠'+k,'<b>🗡️ Cios bohatera → '+who(o)+'</b><br>Obrażenia <b>'+dm+'</b>'+dies(o,k,k)+'.',()=>{say('Bohater uderza.');heroStrike(B,0,o)})}
+  if(mode&&mode!=='strike'&&o&&spellTargets(B,0,mode).includes(o)){const k=mode,s=SPELLS[k],run=()=>{say('Rzucasz: '+s.n+'.');cast(B,0,k,o)};
    if(!s.d)return act(run);
    const hits=spellHits(B,0,k,o).map(([w,d])=>[w,w.fx.stone?d:d]);
    return aimAt(o,'spell',' ☠'+killsBy(o,Math.min(o.hp,Math.round(hits[0][1]))),'<b>'+s.i+' '+s.n+'</b><br>'+sureText(hits),run)}
@@ -1302,7 +1327,7 @@ function drawBattle(now){
  const mark=(c,col)=>{g.fillStyle=col;g.fillRect(c.x*S+4,c.y*S+4,S-8,S-8)},cur=B.cur,u0=cur&&cur.u;
  if(!busy&&cur&&cur.side===0){
   if(mode==='wall')for(let y=4;y<BH;y++)for(let x=0;x<BW;x++)if(!at(B,x,y)&&!rock(B,x,y))mark({x,y},'rgba(255,215,40,.3)');
-  if(cur.hero){if(mode&&mode!=='wall')spellTargets(B,0,mode).forEach(u=>mark(u,'rgba(80,190,255,.55)'))}
+  if(cur.hero){if(mode==='strike')strikeTargets(B,0).forEach(u=>mark(u,'rgba(235,45,30,.55)'));else if(mode&&mode!=='wall')spellTargets(B,0,mode).forEach(u=>mark(u,'rgba(80,190,255,.55)'))}
   else if(mode==='special')specialTargets(B,u0).forEach(u=>mark(u,'rgba(255,200,40,.6)'));
   else if(!mode){reach(B,u0).forEach(c=>c.d&&mark(c,'rgba(50,110,230,.42)'));B.u.filter(e=>e.hp>0&&e.side===1&&attackSpot(B,u0,e)).forEach(e=>mark(e,'rgba(235,45,30,.55)'))}
  }
@@ -1327,7 +1352,9 @@ function drawBattle(now){
 }
 /* the initiative bar: who moves next */
 function drawBar(){
- const box=el('bar'),B=Bt();box.hidden=!B;box.innerHTML='';if(!B)return;
+ const box=el('bar'),B=Bt(),party=!B&&G&&myHeroes().length>1;box.hidden=!B&&!party;box.innerHTML='';box.className=party?'party':'';
+ if(party){for(const h of myHeroes()){const on=h===AH();box.appendChild(btn(heroDef(h.spec).i+' <b>'+heroName(h)+'</b><small>👢 '+Math.max(0,h.mp)+' · wojsko '+Object.values(h.army).reduce((a,b)=>a+b,0)+'</small>',()=>{if(!busy)select(h)},{cls:on?'on':''}))}return}
+ if(!B)return;
  upcoming(B,10).forEach((a,i)=>{const c=document.createElement('canvas');c.width=c.height=100;c.className='chip '+(a.side?'foe':'own')+(i===0?' now':'');
   const old=g;g=c.getContext('2d');if(a.hero){g.font='62px system-ui';g.textAlign='center';g.fillStyle='#000';g.fillText('🧙',50,74)}else{creatureArt(a.u.t,50,62,.95);if(!has(a.u,'fix')){g.fillStyle=a.side?'#8e1f1f':'#1d4e9e';g.fillRect(48,68,52,32);g.fillStyle='#fff';g.font='bold 28px system-ui';g.textAlign='center';g.fillText(count(a.u),74,94)}}g=old;
   if(!a.hero)c.onclick=()=>{look=a.u;ui()};box.appendChild(c)});
@@ -1349,8 +1376,9 @@ function newSheet(box){
  MAPS.forEach((m,i)=>{const d=add(grid,'','choice'+(pick.map===i?' on':''));d.appendChild(mapThumb(i));add(d,'<b>'+m.n+'</b>');d.onclick=()=>{pick.map=i;ui()}});
  add(box,'<small>'+MAPS[pick.map].d+'</small>');
  add(box,'Liczba przeciwników','h');row(box,3,[1,2,3].map(n=>btn(n+(n===1?' zamek':' zamki'),()=>{pick.n=n;ui()},{cls:pick.n===n?'on':''})));
- add(box,'Poziom trudności','h');row(box,2,DIFF.map((d,i)=>btn(d.n,()=>{pick.diff=i;ui()},{cls:pick.diff===i?'on':''})));
- row(box,1,[btn('▶ Rozpocznij grę',()=>{const foes=Object.keys(FACTIONS).filter(f=>f!==pick.f).sort(()=>Math.random()-.5).slice(0,pick.n);token++;newGame(pick.f,foes,pick.diff,Date.now()%2147480000,true,pick.hero,pick.map);bg=null;busy=false;sheet=null;view='map';plan=null;info='';anim=new WeakMap();calDay=0;replay=null;camGoal=null;aim=null;ui();center(G.heroes[0].x,G.heroes[0].y)},{cls:'main'})]);
+ add(box,'Poziom przeciwników','h');row(box,2,DIFF.map((d,i)=>btn(d.n,()=>{pick.diff=i;ui()},{cls:pick.diff===i?'on':''})));
+ add(box,'Neutralne gromady (przy kopalniach, skarbach, przejściach)','h');row(box,2,GSIZE.map((d,i)=>btn(d.n,()=>{pick.guard=i;ui()},{cls:pick.guard===i?'on':''})));
+ row(box,1,[btn('▶ Rozpocznij grę',()=>{const foes=Object.keys(FACTIONS).filter(f=>f!==pick.f).sort(()=>Math.random()-.5).slice(0,pick.n);token++;newGame(pick.f,foes,pick.diff,Date.now()%2147480000,true,pick.hero,pick.map,pick.guard);bg=null;busy=false;sheet=null;view='map';plan=null;info='';anim=new WeakMap();calDay=0;replay=null;camGoal=null;aim=null;ui();center(G.heroes[0].x,G.heroes[0].y)},{cls:'main'})]);
  if(G)row(box,1,[btn('Wróć do gry',()=>{sheet=null;ui()})]);
 }
 function mapThumb(i){
@@ -1392,6 +1420,7 @@ function castleSheet(box){
    unitCard(box,t,'<b>'+u.n+'</b> '+'★'.repeat(p.up[i])+' · '+c+' zł'+stock+'<br><small>'+unitLine(t,p.up[i])+'</small>');
    const buy=m=>()=>{recruit(0,h,i,m);ui()};
    row(box,4,[btn('+1',buy(1),{off}),btn('+10',buy(10),{off}),btn('max'+(off?'':' '+Math.min(n,p.gold/c|0)),buy(1e9),{off}),btn(maxed?'★★':'★ '+uc,()=>{upgrade(0,i);ui()},{off:!home||maxed||p.gold<uc})])});
+ if(home&&castleTab!=='tavern'){const near=mateNear(h);if(near)row(box,1,[btn('🤝 Przekaż wojsko: '+heroName(near),()=>openTrade(near))])}
  if(castleTab==='tavern')tavernSheet(box);
  if(castleTab==='build'){
   for(const k in BUILD){const B_=BUILD[k];add(box,'<b>'+B_.i+' '+B_.n+'</b><br><small>'+B_.txt+'</small>','choice');row(box,1,[p.b[k]?btn('✔ Zbudowane',()=>{},{off:true}):btn('Buduj za '+B_.cost+' zł',()=>{build(0,k);ui()},{off:p.gold<B_.cost,cls:'main'})])}
@@ -1408,18 +1437,20 @@ function tavernSheet(box){
  add(box,'<small>Najmij kolejnego bohatera ('+HERO_COST+' zł). Przychodzi z małym oddziałem i ma własny ruch. Możesz mieć '+HERO_MAX+' bohaterów (masz '+myHeroes().length+').</small>');
  for(const d of tavernList()){const f=homeFaction(d.id);add(box,'<b>'+d.i+' '+d.n+'</b> · '+d.t+(f!==p.f?' <small>(wędrowiec: '+FACTIONS[f].n+')</small>':'')+'<br><small>'+d.d+'</small>','choice');
   row(box,1,[btn('Najmij za '+HERO_COST+' zł',()=>{if(hire(d.id)){sheet=null;const h=AH();select(h)}},{off:full||p.gold<HERO_COST,cls:'main'})])}
- add(box,'<small>Bohaterów przełączasz przyciskiem 🔄 albo dotykając ich na mapie. Gdy stoją obok siebie, w oknie Bohater przekażesz wojsko.</small>');
+ add(box,'<small>Bohaterów przełączasz na pasku nad mapą. Dotknij drugiego bohatera na mapie, aby do niego podejść i przekazać wojsko.</small>');
 }
-/* switch hero and move troops between neighbours */
-function partySheet(box,h){
- const l=myHeroes();if(l.length<2)return;
- row(box,l.length,l.map(o=>btn(heroDef(o.spec).i+' '+heroName(o),()=>{G.act=G.heroes.indexOf(o);plan=null;center(o.x,o.y);ui()},{cls:o===h?'on':''})));
- const near=l.filter(o=>o!==h&&dist(o,h)<=1);
- if(!near.length){add(box,'<small>Aby przekazać wojsko, podejdź drugim bohaterem obok.</small>');return}
- for(const o of near){add(box,'Przekaż: '+heroName(h)+' → '+heroName(o),'h');
-  for(const[t,n]of Object.entries(h.army)){add(box,UN[t].n+' ×'+n);const half=Math.ceil(n/2);row(box,2,[btn('Połowę ('+half+')',()=>{give(h,o,t,half);ui()}),btn('Wszystkich ('+n+')',()=>{give(h,o,t,n);ui()})])}
-  if(h.arts.length)row(box,1,[btn('🏺 Oddaj artefakty ('+h.arts.length+')',()=>{o.arts.push(...h.arts.filter(a=>!o.arts.includes(a)));h.arts=h.arts.filter(a=>!o.arts.includes(a));ui()})]);
-  add(box,'<small>'+heroName(o)+' ma: '+armyText(o.army)+'</small>')}
+/* two heroes side by side: troops and artifacts go either way */
+function tradeSheet(box){
+ const a=AH(),b=tradeWith;
+ add(box,'🤝 Wymiana: '+heroName(a)+' i '+heroName(b),'h');
+ for(const[from,to]of[[a,b],[b,a]]){
+  add(box,heroDef(from.spec).i+' '+heroName(from)+' → '+heroName(to),'h');
+  const list=Object.entries(from.army);if(!list.length)add(box,'<small>Brak wojska.</small>');
+  for(const[t,n]of list){const d=add(box,'','trade');d.appendChild(portrait(t));add(d,'<b>×'+n+'</b><br><small>'+UN[t].n+'</small>');
+   const half=Math.ceil(n/2);d.appendChild(btn('Pół ('+half+')',()=>{give(from,to,t,half);ui()},{off:n<2}));d.appendChild(btn('Wszystko',()=>{give(from,to,t,n);ui()}))}
+  if(from.arts.length)row(box,1,[btn('🏺 Oddaj artefakty: '+from.arts.map(x=>ARTS[x].i).join(''),()=>{to.arts.push(...from.arts.filter(x=>!to.arts.includes(x)));from.arts=from.arts.filter(x=>!to.arts.includes(x));ui()})]);
+ }
+ row(box,1,[btn('Gotowe',()=>{sheet=null;ui()},{cls:'main'})]);
 }
 function statSheet(box){
  const s=G.stats,sum=o=>Object.values(o).reduce((a,b)=>a+b,0),list=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([t,n])=>UN[t].n+' '+n).join(', ')||'brak';
@@ -1439,13 +1470,14 @@ function sheetContent(box,kind){
  if(kind==='offer'){const{i,t,n}=G.offer,h=G.heroes[G.offer.h||0],cost=UN[t].cost*n,done=()=>{G.offer=null;ui()};add(box,'🍺 Najemnicy','h');unitCard(box,t,'<b>'+n+' × '+UN[t].n+'</b><br><small>'+unitLine(t)+'</small>');
   row(box,2,[btn('Wynajmij za '+cost+' zł',()=>{if(armyAdd(h,t,n)){gain(0,-cost,'Najemnicy');tally(G.stats.bought,t,n);G.objs[i].week[0]=(G.day-1)/7|0}done()},{cls:'main',off:p.gold<cost}),btn('Nie teraz',done)]);return}
  if(kind==='end')return statSheet(box);
+ if(kind==='trade'){if(!tradeWith||!tradeWith.alive||dist(AH(),tradeWith)>1){sheet=null;box.hidden=true;return}return tradeSheet(box)}
  row(box,1,[btn('✖ Zamknij',open_(kind))]);
  if(kind==='money')moneySheet(box);
  if(kind==='cal')calSheet(box);
  if(kind==='castle')castleSheet(box);
  if(kind==='hero'){
   const d=heroDef(h.spec);
-  partySheet(box,h);
+  const near=mateNear(h);if(near)row(box,1,[btn('🤝 Przekaż wojsko: '+heroName(near),()=>openTrade(near),{cls:'main'})]);
   add(box,d.i+' '+d.n+' · '+d.t+' · poziom '+h.lvl,'h');add(box,'<small>'+d.d+'</small>');
   add(box,'Doświadczenie '+h.xp+' / '+xpNeed(h.lvl)+'<br>⚔️ Atak '+stat(h,'atk')+' · 🛡️ Obrona '+stat(h,'def')+'<br>🔮 Moc '+stat(h,'pow')+' · 📘 Wiedza '+stat(h,'know')+' · mana '+maxMana(h)+'<br>⏳ Inicjatywa '+stat(h,'ini')+' · 🍀 Szczęście '+stat(h,'luck')+' ('+Math.round(stat(h,'luck')*7)+'% na cios ×1,7)<br>👢 Ruch '+maxMp(h)+' · 👑 Dowodzenie '+h.lead);
   add(box,'Artefakty','h');add(box,h.arts.map(a=>ARTS[a].i+' <b>'+ARTS[a].n+'</b> <small>'+artText(a)+'</small>').join('<br>')||'<small>Jeszcze żadnych. Szukaj na mapie lub u kupca.</small>');
@@ -1518,18 +1550,17 @@ function ui(){
  if(view==='map'){
   el('info').innerHTML=(info||'<b>Dotknij pole, aby zaplanować drogę.</b> Przesuń palcem, aby oglądać mapę.')+'<div class="log">'+last+'</div>';
   const off=busy||!!G.over;
- const many=myHeroes().length>1;
-  row(p,many?6:5,[btn('🌙<br>Dzień',nextDay,{cls:'main',off}),btn('🏰<br>Zamek',()=>{castleTab='view';open_('castle')()},{off:busy,cls:atHome(h)?'on':''}),btn('🧙<br>Bohater',open_('hero'),{off:busy}),...(many?[btn('🔄<br>Zmień',nextHero,{off:busy})]:[]),
+  row(p,5,[btn('🌙<br>Dzień',nextDay,{cls:'main',off}),btn('🏰<br>Zamek',()=>{castleTab='view';open_('castle')()},{off:busy,cls:atHome(h)?'on':''}),btn('🧙<br>Bohater',open_('hero'),{off:busy}),
    btn('🗺️<br>Mapa',open_('mini'),{off:busy}),btn('☰<br>Menu',open_('menu'),{off:busy})]);
  }else{
   const c=B.cur,mine=!busy&&c&&c.side===0,u=mine&&!c.hero?c.u:null,v=look&&look.hp>0?look:u;
-  if(aim&&(aim.v.hp<=0||aim.kind==='special'&&mode!=='special'||aim.kind==='spell'&&!(c&&c.hero&&mode)||aim.kind==='atk'&&mode))aim=null;
-  const tip=mode==='wall'?'Dotknij żółte pole, aby postawić barykadę.':mode==='special'?SPECIAL[u.t].i+' '+SPECIAL[u.t].txt+' Dotknij żółty cel.':mode?SPELLS[mode].i+' Wybierz cel: '+SPELLS[mode].n+'.':'';
+  if(aim&&(aim.v.hp<=0||aim.kind==='special'&&mode!=='special'||aim.kind==='spell'&&!(c&&c.hero&&mode&&mode!=='strike')||aim.kind==='strike'&&mode!=='strike'||aim.kind==='atk'&&mode))aim=null;
+  const tip=mode==='strike'?'🗡️ Cios bohatera: '+heroDmg(B.H[0])+' obrażeń. Wybierz wroga.':mode==='wall'?'Dotknij żółte pole, aby postawić barykadę.':mode==='special'?SPECIAL[u.t].i+' '+SPECIAL[u.t].txt+' Dotknij żółty cel.':mode?SPELLS[mode].i+' Wybierz cel: '+SPELLS[mode].n+'.':'';
   const desc=v=>'<b>'+(v.side?'Wróg: ':'')+UN[v.t].n+(v.t==='wall'||has(v,'fix')?'':' ×'+count(v))+'</b> · HP '+v.hp+'/'+v.max+(v.t==='wall'?'':' · atak '+Math.round(v.a*count(v))+' · <b>ruch '+speed(v)+' pól</b>'+(has(v,'shot')?' · strzela wszędzie':'')+' · inic. '+Math.round(ini(B,v)))+'<br><small>'+UN[v.t].desc+(SPECIAL[v.t]?' '+SPECIAL[v.t].i+' '+SPECIAL[v.t].n+(v.used?' (zużyte)':''):'')+'</small>';
-  el('info').innerHTML=aim&&mine?aim.html:(tip?'<b>'+tip+'</b>':mine&&c.hero&&!look?'<b>🧙 Tura bohatera.</b> Rzuć czar albo pomiń.':v?desc(v):'<b>Czekaj…</b>')+'<div class="log">'+last+'</div>';
+  el('info').innerHTML=aim&&mine?aim.html:(tip?'<b>'+tip+'</b>':mine&&c.hero&&!look?'<b>🧙 Tura bohatera.</b> Zaatakuj, rzuć czar albo pomiń.':v?desc(v):'<b>Czekaj…</b>')+'<div class="log">'+last+'</div>';
   const off=!mine,autoBtn=btn(auto?'⏸<br>Stop':'🤖<br>Auto',()=>{if(auto){auto=false;ui()}else{auto=true;if(!busy)loop();else ui()}},{cls:auto?'on':''}),
    flee=btn('🏳️<br>'+(armed==='flee'?'Na pewno?':'Ucieczka'),twice('flee',()=>{B.over=1;finish(true)}),{off:off||B.ctx.flip});
-  if(mine&&c.hero)row(p,4,[btn('📖<br>Czary',open_('book'),{cls:'main'}),btn('⏭<br>Pomiń',()=>act(()=>endTurn(B))),autoBtn,flee]);
+  if(mine&&c.hero)row(p,5,[btn('🗡️<br>Atak '+heroDmg(B.H[0]),()=>{mode=mode==='strike'?null:'strike';aim=null;ui()},{cls:mode==='strike'?'on':'main'}),btn('📖<br>Czary',()=>{if(mode==='strike')mode=null;open_('book')()},{cls:'main'}),btn('⏭<br>Pomiń',()=>act(()=>endTurn(B))),autoBtn,flee]);
   else{const sp=u&&SPECIAL[u.t],can=sp&&!u.used&&(sp.t==='all'||specialTargets(B,u).length);
    row(p,3,[btn(sp?sp.i+'<br>'+sp.n:'✨<br>Zdolność',()=>{if(sp.t==='all'){say(sp.n+'!');return act(()=>useSpecial(B,u,null))}mode=mode==='special'?null:'special';ui()},{off:off||!can,cls:mode==='special'?'on':can?'main':''}),
     btn('🛡️<br>Obrona',()=>act(()=>defend(B,u)),{off}),btn('⏳<br>Czekaj',()=>act(()=>waitTurn(B)),{off:off||u&&u.waited}),
